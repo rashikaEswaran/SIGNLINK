@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SignLink — Recognition System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --red:        #ff1e1e;
+      --red-dim:    #c80000;
+      --red-glow:   rgba(255, 30, 30, 0.35);
+      --red-subtle: rgba(255, 30, 30, 0.08);
+      --bg:         #080808;
+      --surface:    #111111;
+      --surface2:   #181818;
+      --border:     rgba(255, 30, 30, 0.18);
+      --text:       #f0f0f0;
+      --text-dim:   #888;
+      --text-muted: #444;
+      --mono:       'JetBrains Mono', monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Grid background */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image:
+        linear-gradient(rgba(255,30,30,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,30,30,0.03) 1px, transparent 1px);
+      background-size: 60px 60px;
+      pointer-events: none; z-index: 0;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      top: -20%; left: 50%; transform: translateX(-50%);
+      width: 900px; height: 600px;
+      background: radial-gradient(ellipse, rgba(255,30,30,0.07) 0%, transparent 70%);
+      pointer-events: none; z-index: 0;
+    }
+
+    /* NAV */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 48px; height: 64px;
+      background: rgba(8,8,8,0.85);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-logo { font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 2px; }
+    .nav-logo span { color: var(--red); }
+    .nav-links { display: flex; gap: 36px; list-style: none; }
+    .nav-links a { font-size: 13px; font-weight: 500; color: var(--text-dim); text-decoration: none; transition: color 0.2s; }
+    .nav-links a:hover { color: var(--text); }
+    .nav-badge { font-family: var(--mono); font-size: 11px; padding: 4px 12px; border: 1px solid var(--border); border-radius: 20px; color: var(--red); background: var(--red-subtle); }
+
+    /* HERO */
+    #home {
+      position: relative; z-index: 1;
+      min-height: 100vh;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 120px 24px 80px;
+    }
+
+    .hero-chip {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-family: var(--mono); font-size: 11px; letter-spacing: 1.5px;
+      color: var(--red); background: var(--red-subtle);
+      border: 1px solid var(--border); border-radius: 30px;
+      padding: 6px 18px; margin-bottom: 40px;
+      animation: fadeUp 0.6s ease both;
+    }
+    .hero-chip::before {
+      content: ''; width: 6px; height: 6px; border-radius: 50%;
+      background: var(--red); box-shadow: 0 0 8px var(--red);
+      animation: pulse 2s ease infinite;
+    }
+
+    .hero-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(80px, 12vw, 160px);
+      line-height: 0.92; letter-spacing: 2px; margin-bottom: 32px;
+      animation: fadeUp 0.7s ease 0.1s both;
+    }
+    .hero-title .white { color: var(--text); }
+    .hero-title .red   { color: var(--red); text-shadow: 0 0 40px var(--red-glow); }
+    .hero-title .dim   { color: #2a2a2a; }
+
+    .hero-sub {
+      max-width: 540px; font-size: 16px; line-height: 1.7;
+      color: var(--text-dim); margin-bottom: 52px;
+      animation: fadeUp 0.7s ease 0.2s both;
+    }
+
+    /* BUTTONS */
+    .cta-group {
+      display: flex; gap: 16px; flex-wrap: wrap; justify-content: center;
+      animation: fadeUp 0.7s ease 0.3s both;
+    }
+
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 16px 36px; background: var(--red); color: #fff;
+      font-family: 'DM Sans', sans-serif; font-weight: 600; font-size: 15px;
+      border: none; border-radius: 6px; cursor: pointer;
+      transition: all 0.2s; box-shadow: 0 0 30px rgba(255,30,30,0.4);
+      position: relative; overflow: hidden;
+    }
+    .btn-primary:hover { background: #ff3333; box-shadow: 0 0 50px rgba(255,30,30,0.6); transform: translateY(-2px); }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+    .btn-secondary {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 16px 36px; background: transparent; color: var(--text);
+      font-family: 'DM Sans', sans-serif; font-weight: 500; font-size: 15px;
+      border: 1px solid var(--border); border-radius: 6px; cursor: pointer; transition: all 0.2s;
+    }
+    .btn-secondary:hover { border-color: rgba(255,30,30,0.5); background: var(--red-subtle); color: var(--red); }
+
+    /* STATS */
+    .stats-bar {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: 1px; background: var(--border);
+      border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+      margin-top: 80px; width: 100%; max-width: 680px;
+      animation: fadeUp 0.7s ease 0.4s both;
+    }
+    .stat { background: var(--surface); padding: 24px 20px; text-align: center; transition: background 0.2s; }
+    .stat:hover { background: var(--surface2); }
+    .stat-num { font-family: 'Bebas Neue', sans-serif; font-size: 38px; color: var(--red); letter-spacing: 1px; line-height: 1; text-shadow: 0 0 20px var(--red-glow); }
+    .stat-label { font-size: 11px; color: var(--text-muted); letter-spacing: 0.5px; margin-top: 6px; font-family: var(--mono); }
+
+    /* STATUS TOAST */
+    #toast {
+      position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%);
+      z-index: 999; padding: 14px 28px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 8px; font-family: var(--mono); font-size: 13px;
+      display: flex; align-items: center; gap: 10px;
+      opacity: 0; transition: opacity 0.3s; pointer-events: none;
+    }
+    #toast.show { opacity: 1; }
+    #toast.success { border-color: var(--red); color: var(--red); }
+    #toast.error   { border-color: #ff6b6b; color: #ff6b6b; }
+    .toast-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: pulse 1.5s infinite; }
+
+    /* PIPELINE */
+    #pipeline { position: relative; z-index: 1; padding: 100px 48px; max-width: 1200px; margin: 0 auto; }
+    .section-label { font-family: var(--mono); font-size: 11px; letter-spacing: 3px; color: var(--red); margin-bottom: 16px; text-transform: uppercase; }
+    .section-title { font-family: 'Bebas Neue', sans-serif; font-size: clamp(40px, 6vw, 72px); letter-spacing: 1px; line-height: 1; margin-bottom: 60px; }
+    .pipeline-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .pipeline-step { background: var(--surface); padding: 36px 32px; transition: background 0.2s; position: relative; overflow: hidden; }
+    .pipeline-step::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--red); transform: scaleX(0); transition: transform 0.3s ease; }
+    .pipeline-step:hover::before { transform: scaleX(1); }
+    .pipeline-step:hover { background: var(--surface2); }
+    .step-num { font-family: 'Bebas Neue', sans-serif; font-size: 60px; color: rgba(255,30,30,0.1); line-height: 1; margin-bottom: 8px; }
+    .step-title { font-size: 18px; font-weight: 600; margin-bottom: 12px; }
+    .step-desc { font-size: 14px; line-height: 1.7; color: var(--text-dim); }
+    .step-tech { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 20px; }
+    .tech-tag { font-family: var(--mono); font-size: 10px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 4px; color: var(--text-muted); }
+
+    /* SIGNS */
+    #signs { position: relative; z-index: 1; padding: 80px 48px; max-width: 1200px; margin: 0 auto; }
+    .signs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
+    .sign-tile { aspect-ratio: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-family: 'Bebas Neue', sans-serif; font-size: 20px; color: var(--text-dim); transition: all 0.2s; cursor: default; }
+    .sign-tile:hover { border-color: var(--red); color: var(--red); background: var(--red-subtle); box-shadow: 0 0 20px var(--red-glow); transform: scale(1.05); }
+    .sign-tile.word { font-size: 8px; letter-spacing: 0.5px; font-family: var(--mono); text-align: center; padding: 4px; line-height: 1.3; }
+
+    /* FOOTER */
+    footer { position: relative; z-index: 1; border-top: 1px solid var(--border); padding: 32px 48px; display: flex; align-items: center; justify-content: space-between; }
+    .footer-logo { font-family: 'Bebas Neue', sans-serif; font-size: 18px; letter-spacing: 2px; }
+    .footer-logo span { color: var(--red); }
+    footer p { font-size: 12px; color: var(--text-muted); font-family: var(--mono); }
+
+    /* ANIMATIONS */
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+    .btn-primary.loading .spinner { display: block; }
+    .btn-primary.loading .btn-icon { display: none; }
+
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: var(--surface); }
+    ::-webkit-scrollbar-thumb { background: var(--red-dim); border-radius: 4px; }
+
+    @media (max-width: 900px) {
+      nav { padding: 0 20px; }
+      .nav-links { display: none; }
+      .pipeline-steps { grid-template-columns: 1fr; }
+      #pipeline, #signs { padding: 60px 20px; }
+      footer { padding: 24px 20px; flex-direction: column; gap: 12px; }
+    }
+    @media (max-width: 560px) {
+      .stats-bar { grid-template-columns: repeat(2, 1fr); }
+      .hero-title { font-size: 64px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav>
+    <div class="nav-logo">Sign<span>Link</span></div>
+    <ul class="nav-links">
+      <li><a href="#pipeline">Pipeline</a></li>
+      <li><a href="#signs">Signs</a></li>
+      <li><a href="#home">Quickstart</a></li>
+    </ul>
+    <div class="nav-badge">v1.0 · 46 Signs</div>
+  </nav>
+
+  <!-- HERO -->
+  <section id="home">
+    <div class="hero-chip">MEDIAPIPE · MLP CLASSIFIER · REAL-TIME DETECTION</div>
+
+    <h1 class="hero-title">
+      <span class="white">Sign</span><span class="red">Link</span><br>
+      <span class="dim">Recognition</span><br>
+      <span class="white">System</span>
+    </h1>
+
+    <p class="hero-sub">
+      Real-time ASL recognition for 26 letters and 20 words using hand
+      landmark detection and a neural network classifier. Detect. Train. Communicate.
+    </p>
+
+    <div class="cta-group">
+      <!-- GET STARTED → triggers python 3_detect.py via Flask -->
+      <button class="btn-primary" id="btn-start">
+        <span class="btn-icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        </span>
+        <div class="spinner"></div>
+        Get Started
+      </button>
+      <button class="btn-secondary" onclick="document.getElementById('pipeline').scrollIntoView({behavior:'smooth'})">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Explore Pipeline
+      </button>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat"><div class="stat-num">46</div><div class="stat-label">Total Signs</div></div>
+      <div class="stat"><div class="stat-num">126</div><div class="stat-label">Features / Sample</div></div>
+      <div class="stat"><div class="stat-num">200</div><div class="stat-label">Samples / Sign</div></div>
+      <div class="stat"><div class="stat-num">3</div><div class="stat-label">Step Pipeline</div></div>
+    </div>
+  </section>
+
+  <!-- PIPELINE -->
+  <section id="pipeline">
+    <div class="section-label">// How it works</div>
+    <h2 class="section-title">3-Step Pipeline</h2>
+    <div class="pipeline-steps">
+      <div class="pipeline-step">
+        <div class="step-num">01</div>
+        <div class="step-title">Collect Data</div>
+        <p class="step-desc">Record 200 samples per sign using MediaPipe hand landmark detection. Letters use 1 hand, words use 2 hands for richer feature capture.</p>
+        <div class="step-tech"><span class="tech-tag">MediaPipe</span><span class="tech-tag">OpenCV</span><span class="tech-tag">CSV Storage</span></div>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-num">02</div>
+        <div class="step-title">Train Model</div>
+        <p class="step-desc">Train an MLP classifier on 126 normalized landmark features. StandardScaler normalizes data, LabelEncoder maps signs, ~30s training time.</p>
+        <div class="step-tech"><span class="tech-tag">scikit-learn</span><span class="tech-tag">MLP Classifier</span><span class="tech-tag">Pickle</span></div>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-num">03</div>
+        <div class="step-title">Live Detect</div>
+        <p class="step-desc">Real-time inference at 30fps with temporal smoothing over 20 frames. Confidence threshold at 70% prevents false positives.</p>
+        <div class="step-tech"><span class="tech-tag">Real-time</span><span class="tech-tag">70% Threshold</span><span class="tech-tag">20-frame Smoother</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SIGNS -->
+  <section id="signs">
+    <div class="section-label">// Supported vocabulary</div>
+    <h2 class="section-title">46 Signs</h2>
+    <div class="signs-grid" id="signs-grid"></div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-logo">Sign<span>Sense</span></div>
+    <p>MediaPipe · MLP Classifier · Real-time ASL Recognition</p>
+  </footer>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast">
+    <div class="toast-dot"></div>
+    <span id="toast-msg">Launching detector...</span>
+  </div>
+
+  <script>
+    /* ── Signs Grid ── */
+    const LETTERS = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z'];
+    const WORDS   = ['Hello','Thank You','Yes','No','I Love You','Peace','Sorry','Please','Good','Bad','Help','More','Stop','Come','Go','Eat','Water','Friend','Family','Toilet'];
+
+    const grid = document.getElementById('signs-grid');
+    [...LETTERS, ...WORDS].forEach(sign => {
+      const tile = document.createElement('div');
+      tile.className = 'sign-tile' + (sign.length > 1 ? ' word' : '');
+      tile.textContent = sign;
+      grid.appendChild(tile);
+    });
+
+    /* ── Toast helper ── */
+    let toastTimer;
+    function showToast(msg, type = 'success', duration = 3500) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-msg');
+      toast.className = `show ${type}`;
+      msgEl.textContent = msg;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.className = '', duration);
+    }
+
+    /* ── Get Started → calls Flask /start → launches 3_detect.py ── */
+    document.getElementById('btn-start').addEventListener('click', async () => {
+      const btn = document.getElementById('btn-start');
+      btn.disabled = true;
+      btn.classList.add('loading');
+      showToast('Launching SignSense detector...', 'success', 99999);
+
+      try {
+        const res  = await fetch('/start');
+        const data = await res.json();
+
+        if (data.status === 'started') {
+          showToast('✦ Detector running! Check the OpenCV window.', 'success', 5000);
+        } else {
+          showToast('Error: ' + (data.message || 'Could not start'), 'error', 5000);
+        }
+      } catch (err) {
+        // If Flask not running, show helpful message
+        showToast('⚠ Run app.py first: python app.py', 'error', 6000);
+        console.error(err);
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove('loading');
+      }
+    });
+  </script>
+</body>
+</html>
